@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ShelfSense – Smart Household Expiry & Pantry Tracker</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              500: '#10b981',
+              600: '#059669',
+              700: '#047857',
+              800: '#065f46',
+              900: '#064e3b'
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- Canvas Confetti CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col antialiased selection:bg-emerald-500 selection:text-white">
+
+  <!-- Lab Print Header (Only visible when printing or exporting screenshot for lab notebook) -->
+  <div class="lab-print-watermark p-4 border-b-2 border-slate-900 mb-4">
+    <div class="flex justify-between items-center">
+      <div>
+        <h1 class="text-xl font-black tracking-tight text-slate-900">LAB ASSIGNMENT: REAL-LIFE PROBLEM IDENTIFICATION</h1>
+        <p class="text-xs text-slate-600 font-medium">Project: ShelfSense – Smart Household Expiry & Pantry Tracker | Domain: Consumer Utility Web Application</p>
+      </div>
+      <div class="text-right text-xs text-slate-500">
+        <p>Live Dashboard Capture</p>
+        <p class="font-semibold" id="printDate"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Sticky Navigation Bar -->
+  <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      
+      <!-- Brand Logo & Title -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-500 flex items-center justify-center text-white shadow-md shadow-emerald-500/20">
+          <i class="fa-solid fa-layer-group text-lg"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-xl font-extrabold tracking-tight text-slate-900">
+              Shelf<span class="text-emerald-600">Sense</span>
+            </h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 tracking-wide uppercase">
+              v1.0 SPA
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 hidden md:block">Smart Household Expiry & Pantry Tracker</p>
+        </div>
+      </div>
+
+      <!-- Live Date & Header Actions -->
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Live Date Indicator -->
+        <div class="hidden lg:flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 text-slate-600 text-xs font-medium border border-slate-200">
+          <i class="fa-regular fa-calendar-check text-emerald-600"></i>
+          <span id="liveCurrentDate">Loading date...</span>
+        </div>
+
+        <!-- Barcode Scanner Simulation Button -->
+        <button onclick="openBarcodeScannerModal()" title="Simulate Barcode / OCR Label Scan" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold border border-slate-200 transition-all flex items-center gap-1.5 shadow-2xs">
+          <i class="fa-solid fa-barcode text-slate-600"></i>
+          <span class="hidden sm:inline">Scan Item</span>
+        </button>
+
+        <!-- Lab Screenshot / Print Button -->
+        <button onclick="window.print()" title="Print or Save Screenshot for Lab Notebook" class="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold border border-slate-200 transition-all flex items-center gap-1.5 shadow-2xs">
+          <i class="fa-solid fa-print text-slate-600"></i>
+          <span class="hidden md:inline">Print / Screenshot</span>
+        </button>
+
+        <!-- Reset Demo Data -->
+        <button onclick="resetToDemoData()" title="Reset to Sample Lab Dataset" class="p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition-colors">
+          <i class="fa-solid fa-arrow-rotate-left"></i>
+        </button>
+
+        <!-- Primary CTA: Add Item -->
+        <button onclick="openAddModal()" class="px-3.5 sm:px-4 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white rounded-xl text-xs sm:text-sm font-bold shadow-md shadow-emerald-600/25 transition-all flex items-center gap-2 transform active:scale-95">
+          <i class="fa-solid fa-plus"></i>
+          <span>Log New Item</span>
+        </button>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full space-y-6">
+
+    <!-- KPI Metric Summary Cards -->
+    <section class="grid grid-cols-2 md:grid-cols-5 gap-3 md:gap-4">
+      
+      <!-- Total Tracked -->
+      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between">
+        <div>
+          <span class="text-xs text-slate-400 font-semibold uppercase tracking-wider block">Total Items</span>
+          <span id="kpiTotalItems" class="text-2xl font-black text-slate-800 mt-1 block">0</span>
+          <span class="text-[11px] text-slate-500 font-medium">In Pantry & Meds</span>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center text-lg">
+          <i class="fa-solid fa-boxes-stacked"></i>
+        </div>
+      </div>
+
+      <!-- Safe (> 7 Days) -->
+      <div class="bg-white p-4 rounded-2xl border border-emerald-100 bg-gradient-to-br from-white to-emerald-50/30 shadow-xs flex items-center justify-between">
+        <div>
+          <span class="text-xs text-emerald-700 font-semibold uppercase tracking-wider block">Safe (&gt;7 Days)</span>
+          <span id="kpiSafeItems" class="text-2xl font-black text-emerald-600 mt-1 block">0</span>
+          <span class="text-[11px] text-emerald-600 font-medium flex items-center gap-1">
+            <i class="fa-solid fa-circle-check text-[10px]"></i> Optimal freshness
+          </span>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-lg">
+          <i class="fa-solid fa-shield-heart"></i>
+        </div>
+      </div>
+
+      <!-- Expiring Soon (1-7 Days) -->
+      <div class="bg-white p-4 rounded-2xl border border-amber-200 bg-gradient-to-br from-white to-amber-50/40 shadow-xs flex items-center justify-between">
+        <div>
+          <span class="text-xs text-amber-800 font-semibold uppercase tracking-wider block">Expiring Soon</span>
+          <span id="kpiExpiringSoon" class="text-2xl font-black text-amber-600 mt-1 block">0</span>
+          <span class="text-[11px] text-amber-700 font-medium flex items-center gap-1">
+            <i class="fa-solid fa-clock-rotate-left text-[10px]"></i> Needs action &le;7d
+          </span>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center text-lg">
+          <i class="fa-solid fa-triangle-exclamation"></i>
+        </div>
+      </div>
+
+      <!-- Expired -->
+      <div class="bg-white p-4 rounded-2xl border border-rose-200 bg-gradient-to-br from-white to-rose-50/40 shadow-xs flex items-center justify-between">
+        <div>
+          <span class="text-xs text-rose-800 font-semibold uppercase tracking-wider block">Expired Items</span>
+          <span id="kpiExpired" class="text-2xl font-black text-rose-600 mt-1 block">0</span>
+          <span class="text-[11px] text-rose-600 font-medium flex items-center gap-1">
+            <i class="fa-solid fa-ban text-[10px]"></i> Discard safely
+          </span>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center text-lg animate-pulse">
+          <i class="fa-solid fa-radiation"></i>
+        </div>
+      </div>
+
+      <!-- Waste Prevention Rate -->
+      <div class="col-span-2 md:col-span-1 bg-gradient-to-br from-slate-900 to-slate-800 text-white p-4 rounded-2xl shadow-xs flex items-center justify-between">
+        <div>
+          <span class="text-xs text-slate-300 font-semibold uppercase tracking-wider block">Saved Ratio</span>
+          <span id="kpiPreventionRate" class="text-2xl font-black text-emerald-400 mt-1 block">92%</span>
+          <span class="text-[11px] text-slate-300 font-medium">Prevented Waste</span>
+        </div>
+        <div class="w-10 h-10 rounded-xl bg-white/10 text-emerald-400 flex items-center justify-center text-lg">
+          <i class="fa-solid fa-arrow-trend-up"></i>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Contextual Smart Advisory Banners (Appears dynamically for expiring foods / expired meds) -->
+    <div id="smartAdvisoryBanner"></div>
+
+    <!-- Controls Toolbar (Search, Filter, Sort, View Toggle) -->
+    <section id="controlsSection" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs space-y-3">
+      
+      <!-- Upper Controls: Search & Category Filter Pills -->
+      <div class="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
+        
+        <!-- Live Real-Time Search Bar -->
+        <div class="relative flex-1">
+          <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+          <input 
+            type="text" 
+            id="searchInput" 
+            placeholder="Search groceries, medicines, skincare, or storage room..." 
+            class="w-full pl-10 pr-4 py-2 bg-slate-50 hover:bg-slate-100/70 focus:bg-white border border-slate-200 rounded-xl text-xs sm:text-sm font-medium focus:outline-hidden focus:ring-2 focus:ring-emerald-500 focus:border-transparent transition-all"
+          >
+        </div>
+
+        <!-- Category Filter Pills (FR-04) -->
+        <div class="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0 scrollbar-none text-xs">
+          <button data-category-filter="all" class="px-3 py-1.5 rounded-lg font-bold bg-slate-900 text-white transition-all shrink-0">
+            All Items
+          </button>
+          <button data-category-filter="groceries" class="px-3 py-1.5 rounded-lg font-medium bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 transition-all shrink-0 flex items-center gap-1.5">
+            <i class="fa-solid fa-basket-shopping text-orange-500"></i> Groceries
+          </button>
+          <button data-category-filter="medicine" class="px-3 py-1.5 rounded-lg font-medium bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 transition-all shrink-0 flex items-center gap-1.5">
+            <i class="fa-solid fa-pills text-blue-500"></i> Medicine
+          </button>
+          <button data-category-filter="skincare" class="px-3 py-1.5 rounded-lg font-medium bg-white text-slate-600 hover:bg-slate-100 border border-slate-200 transition-all shrink-0 flex items-center gap-1.5">
+            <i class="fa-solid fa-pump-soap text-purple-500"></i> Skincare
+          </button>
+        </div>
+
+      </div>
+
+      <!-- Lower Controls: Status Filter, Sorting, View Toggle -->
+      <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs">
+        
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Status Dropdown Filter -->
+          <div class="flex items-center gap-1.5">
+            <span class="text-slate-400 font-semibold uppercase text-[10px] tracking-wider">Status:</span>
+            <select id="statusFilterSelect" class="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-700 focus:ring-1 focus:ring-emerald-500">
+              <option value="all">All Statuses</option>
+              <option value="expired">🔴 Expired Only</option>
+              <option value="expiring_soon">🟡 Expiring Soon (&le;7d)</option>
+              <option value="safe">🟢 Safe (&gt;7d)</option>
+            </select>
+          </div>
+
+          <!-- Sort Order Dropdown (FR-02 Urgency Auto Sorting) -->
+          <div class="flex items-center gap-1.5">
+            <span class="text-slate-400 font-semibold uppercase text-[10px] tracking-wider">Sort:</span>
+            <select id="sortModeSelect" class="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-700 focus:ring-1 focus:ring-emerald-500">
+              <option value="urgency">⚡ Urgency (Most Urgent First)</option>
+              <option value="expiry-desc">📅 Expiry (Latest First)</option>
+              <option value="name">🔤 Name (A - Z)</option>
+              <option value="added-desc">🕒 Recently Added</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- View Switcher & Result Count -->
+        <div class="flex items-center gap-3 ml-auto">
+          <span id="filteredItemsCount" class="text-slate-500 text-xs font-medium">Loading items...</span>
+          
+          <div class="bg-slate-100 p-0.5 rounded-lg flex items-center border border-slate-200">
+            <button id="viewGridBtn" class="p-1.5 rounded-md text-xs bg-white shadow-xs text-slate-800 transition-all" title="Grid View">
+              <i class="fa-solid fa-table-cells-large"></i>
+            </button>
+            <button id="viewTableBtn" class="p-1.5 rounded-md text-xs text-slate-500 hover:text-slate-800 transition-all" title="Table View">
+              <i class="fa-solid fa-list"></i>
+            </button>
+          </div>
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- Main Inventory Cards / Table Container -->
+    <section>
+      <div id="inventoryContainer"></div>
+
+      <!-- Empty State -->
+      <div id="emptyStateContainer" class="hidden bg-white rounded-2xl border border-dashed border-slate-300 p-12 text-center max-w-md mx-auto">
+        <div class="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center text-slate-400 text-2xl mx-auto mb-3">
+          <i class="fa-solid fa-inbox"></i>
+        </div>
+        <h3 class="text-base font-bold text-slate-800">No matching items found</h3>
+        <p class="text-xs text-slate-500 mt-1 mb-4">Try clearing your search query or category filters, or log a new household item.</p>
+        <button onclick="openAddModal()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all inline-flex items-center gap-2">
+          <i class="fa-solid fa-plus"></i> Add Item
+        </button>
+      </div>
+    </section>
+
+    <!-- Monthly Waste Analytics & Impact (FR-06 Requirement) -->
+    <section class="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-4">
+      <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+            <i class="fa-solid fa-chart-column text-emerald-600"></i>
+            Monthly Waste Analytics (FR-06)
+          </h2>
+          <p class="text-xs text-slate-500">Visual comparison of household items consumed before expiry vs. expired waste.</p>
+        </div>
+        <div class="inline-flex items-center gap-2 px-3 py-1 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-lg text-xs font-semibold">
+          <i class="fa-solid fa-sack-dollar text-emerald-600"></i>
+          <span>Est. Savings This Month: <strong>₹1,850</strong></span>
+        </div>
+      </div>
+
+      <!-- Charts Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 pt-2">
+        <!-- Main Comparison Bar Chart -->
+        <div class="lg:col-span-2 h-64 relative">
+          <canvas id="monthlyWasteChart"></canvas>
+        </div>
+        <!-- Category Inventory Breakdown Doughnut -->
+        <div class="h-64 relative flex flex-col justify-between">
+          <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider text-center">Active Category Distribution</h4>
+          <div class="h-52 relative">
+            <canvas id="categoryBreakdownChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Architecture & Exam Notes Drawer / Reference Section -->
+    <section class="bg-slate-100/70 p-5 rounded-2xl border border-slate-200/80 text-xs text-slate-600 space-y-2">
+      <div class="flex items-center justify-between font-bold text-slate-800">
+        <span class="flex items-center gap-1.5">
+          <i class="fa-solid fa-laptop-code text-indigo-600"></i> ShelfSense Lab Engineering Implementation Details
+        </span>
+        <span class="bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded text-[10px]">Client-Side SPA Architecture</span>
+      </div>
+      <p class="leading-relaxed">
+        <strong>Algorithm:</strong> Urgency is evaluated via $\text{Days Remaining} = \lceil \frac{\text{Expiry Date} - \text{Current Date}}{86,400,000} \rceil$. Items with $\text{Days} < 0$ are classified as <span class="text-rose-600 font-bold">Expired (Red)</span>; $0 \le \text{Days} \le 7$ as <span class="text-amber-600 font-bold">Expiring Soon (Yellow)</span>; and $>7$ as <span class="text-emerald-600 font-bold">Safe (Green)</span>. Persisted via browser <code class="bg-slate-200 px-1 py-0.5 rounded text-slate-800">LocalStorage</code>.
+      </p>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 mt-12 py-6 text-center text-xs text-slate-500">
+    <div class="max-w-7xl mx-auto px-4">
+      <p class="font-semibold text-slate-700">ShelfSense – Smart Household Expiry & Pantry Tracker</p>
+      <p class="mt-1">Software Engineering Lab Project • Designed for High Visibility, Waste Reduction & Patient Safety</p>
+    </div>
+  </footer>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- 1. Add / Edit Item Modal (With 10-Second Quick Presets) -->
+  <div id="itemModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 transform transition-all animate-fade-in my-8">
+      
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h3 id="modalTitle" class="font-extrabold text-slate-900 text-lg flex items-center">
+          <i class="fa-solid fa-plus-circle text-emerald-600 mr-2"></i> Log New Item
+        </h3>
+        <button onclick="closeItemModal()" class="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <!-- 10-Second Quick Presets Bar (FR-01 Fast Logging Goal) -->
+      <div class="mt-3 bg-emerald-50/60 border border-emerald-100 p-2.5 rounded-xl">
+        <span class="text-[10px] uppercase font-bold text-emerald-800 tracking-wider block mb-1.5 flex items-center gap-1">
+          <i class="fa-solid fa-bolt text-amber-500"></i> 10-Second Fast Presets:
+        </span>
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" onclick="applyQuickPreset('paneer')" class="px-2 py-1 bg-white hover:bg-emerald-100 text-emerald-900 rounded-md text-xs font-semibold border border-emerald-200 shadow-2xs transition-colors">
+            🧀 Paneer (5d)
+          </button>
+          <button type="button" onclick="applyQuickPreset('bread')" class="px-2 py-1 bg-white hover:bg-emerald-100 text-emerald-900 rounded-md text-xs font-semibold border border-emerald-200 shadow-2xs transition-colors">
+            🍞 Bread (4d)
+          </button>
+          <button type="button" onclick="applyQuickPreset('milk')" class="px-2 py-1 bg-white hover:bg-emerald-100 text-emerald-900 rounded-md text-xs font-semibold border border-emerald-200 shadow-2xs transition-colors">
+            🥛 Milk (3d)
+          </button>
+          <button type="button" onclick="applyQuickPreset('paracetamol')" class="px-2 py-1 bg-white hover:bg-emerald-100 text-emerald-900 rounded-md text-xs font-semibold border border-emerald-200 shadow-2xs transition-colors">
+            💊 Paracetamol (6m)
+          </button>
+          <button type="button" onclick="applyQuickPreset('eyedrops')" class="px-2 py-1 bg-white hover:bg-emerald-100 text-emerald-900 rounded-md text-xs font-semibold border border-emerald-200 shadow-2xs transition-colors">
+            👁️ Eye Drops (28d)
+          </button>
+          <button type="button" onclick="applyQuickPreset('sunscreen')" class="px-2 py-1 bg-white hover:bg-emerald-100 text-emerald-900 rounded-md text-xs font-semibold border border-emerald-200 shadow-2xs transition-colors">
+            🧴 Sunscreen (1y)
+          </button>
+        </div>
+      </div>
+
+      <!-- Item Form -->
+      <form id="itemForm" class="mt-4 space-y-4">
+        <input type="hidden" id="itemId">
+
+        <!-- Name -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Item Name *</label>
+          <input 
+            type="text" 
+            id="itemName" 
+            required 
+            placeholder="e.g., Amul Fresh Paneer, Crocin 650, Bread..." 
+            class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
+          >
+        </div>
+
+        <!-- Category & Quantity -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Category *</label>
+            <select id="itemCategory" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-emerald-500 focus:outline-hidden">
+              <option value="Groceries">🥗 Groceries / Food</option>
+              <option value="Medicine">💊 Medicine / First Aid</option>
+              <option value="Skincare">🧴 Skincare / Cosmetics</option>
+              <option value="Beverages">🥛 Dairy & Beverages</option>
+              <option value="Other">📦 Other Household</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Quantity / Unit</label>
+            <input 
+              type="text" 
+              id="itemQuantity" 
+              placeholder="e.g., 200g, 1 strip, 1L" 
+              class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
+            >
+          </div>
+        </div>
+
+        <!-- Expiry Date & Quick Offset Buttons -->
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider">Expiry Date *</label>
+            <div class="flex items-center gap-1 text-[11px]">
+              <button type="button" onclick="setExpiryQuickOffset(3)" class="text-slate-500 hover:text-emerald-700 font-semibold bg-slate-100 hover:bg-slate-200 px-1.5 py-0.5 rounded">+3d</button>
+              <button type="button" onclick="setExpiryQuickOffset(7)" class="text-slate-500 hover:text-emerald-700 font-semibold bg-slate-100 hover:bg-slate-200 px-1.5 py-0.5 rounded">+7d</button>
+              <button type="button" onclick="setExpiryQuickOffset(30)" class="text-slate-500 hover:text-emerald-700 font-semibold bg-slate-100 hover:bg-slate-200 px-1.5 py-0.5 rounded">+1m</button>
+              <button type="button" onclick="setExpiryQuickOffset(180)" class="text-slate-500 hover:text-emerald-700 font-semibold bg-slate-100 hover:bg-slate-200 px-1.5 py-0.5 rounded">+6m</button>
+            </div>
+          </div>
+          <input 
+            type="date" 
+            id="itemExpiryDate" 
+            required 
+            class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
+          >
+        </div>
+
+        <!-- Storage Location -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Storage Location</label>
+          <select id="itemLocation" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-emerald-500 focus:outline-hidden">
+            <option value="Refrigerator">Refrigerator (Main Shelf)</option>
+            <option value="Freezer">Deep Freezer</option>
+            <option value="Pantry Shelf">Kitchen Pantry Shelf</option>
+            <option value="First Aid Box">First Aid / Medicine Cabinet</option>
+            <option value="Dresser">Bedroom Dresser</option>
+            <option value="Bathroom Cabinet">Bathroom Vanity</option>
+          </select>
+        </div>
+
+        <!-- Notes -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Notes / Reminders (Optional)</label>
+          <input 
+            type="text" 
+            id="itemNotes" 
+            placeholder="e.g., Opened Nov 18; freeze if not using within 3 days" 
+            class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
+          >
+        </div>
+
+        <!-- Form Actions -->
+        <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
+          <button type="button" onclick="closeItemModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-colors">
+            Cancel
+          </button>
+          <button type="submit" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-md shadow-emerald-600/30 transition-all flex items-center gap-1.5">
+            <i class="fa-solid fa-floppy-disk"></i> Save Item
+          </button>
+        </div>
+
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. Smart Recipe & Safe Disposal Modal -->
+  <div id="smartRecommendationModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 transform transition-all animate-fade-in my-8">
+      
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <div id="recModalTitle"></div>
+        <button onclick="closeSmartModal()" class="text-slate-400 hover:text-slate-600 p-1.5 rounded-lg hover:bg-slate-100">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <div id="recModalBody" class="mt-4">
+        <!-- Injected via app.js -->
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 3. Barcode Scanner Simulation Modal (Future Enhancement Demo) -->
+  <div id="barcodeModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 transform transition-all animate-fade-in">
+      
+      <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+        <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
+          <i class="fa-solid fa-barcode text-emerald-600"></i> Smart Barcode & Label Scanner
+        </h3>
+        <button onclick="closeBarcodeScannerModal()" class="text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <div class="mt-4 space-y-4">
+        <!-- Simulated Camera Viewport -->
+        <div class="relative w-full h-44 bg-slate-900 rounded-xl overflow-hidden flex flex-col items-center justify-center text-white border-2 border-dashed border-emerald-500/50">
+          <div class="scanner-laser"></div>
+          <i class="fa-solid fa-camera text-3xl text-emerald-400 mb-2"></i>
+          <span class="text-xs font-semibold tracking-wide text-slate-300">Point Camera at Product Barcode</span>
+          <span class="text-[10px] text-slate-500 mt-0.5">Simulated Lab Scanner Active</span>
+        </div>
+
+        <p class="text-xs text-slate-600 text-center">
+          Click any product barcode below to test simulated instant recognition (FR-06 Future Enhancement):
+        </p>
+
+        <!-- Sample Barcodes -->
+        <div class="grid grid-cols-2 gap-2 text-xs">
+          <button onclick="simulateScanBarcode('PANEER_890')" class="p-2.5 bg-slate-50 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 rounded-xl text-left transition-all">
+            <span class="font-bold text-slate-800 block">🧀 Amul Paneer</span>
+            <span class="font-mono text-[10px] text-slate-400">8901262010103</span>
+          </button>
+          <button onclick="simulateScanBarcode('BREAD_789')" class="p-2.5 bg-slate-50 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 rounded-xl text-left transition-all">
+            <span class="font-bold text-slate-800 block">🍞 Wheat Bread</span>
+            <span class="font-mono text-[10px] text-slate-400">8901030382910</span>
+          </button>
+          <button onclick="simulateScanBarcode('CROCIN_456')" class="p-2.5 bg-slate-50 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 rounded-xl text-left transition-all">
+            <span class="font-bold text-slate-800 block">💊 Crocin 650</span>
+            <span class="font-mono text-[10px] text-slate-400">8901086001221</span>
+          </button>
+          <button onclick="simulateScanBarcode('DROPS_123')" class="p-2.5 bg-slate-50 hover:bg-emerald-50 border border-slate-200 hover:border-emerald-300 rounded-xl text-left transition-all">
+            <span class="font-bold text-slate-800 block">👁️ Eye Drops</span>
+            <span class="font-mono text-[10px] text-slate-400">8902049102914</span>
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Application Scripts -->
+  <script src="js/recipes-disposal.js"></script>
+  <script src="js/mock-data.js"></script>
+  <script src="js/app.js"></script>
+
+  <script>
+    // Set print date for lab notebook
+    document.addEventListener("DOMContentLoaded", () => {
+      const pDate = document.getElementById("printDate");
+      if (pDate) {
+        pDate.textContent = new Date().toLocaleDateString(undefined, { 
+          weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' 
+        });
+      }
+    });
+  </script>
+</body>
+</html>
